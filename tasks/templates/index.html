@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Role-Based Task & Progress Analyzer</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+    body { margin: 0; padding: 24px; background: #f4f3ef; color: #1c1917; }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 6px 24px rgba(15, 118, 110, 0.08);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; color: #134e4a; }
+    .subtitle { color: #57534e; font-size: 14px; }
+    .workspace-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #115e59;
+      font-weight: 600;
+    }
+    .role-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .role-tab {
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid #e7e5e4;
+      background: #fafaf9;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.2s;
+    }
+    .role-tab strong { display: block; font-size: 15px; color: #292524; }
+    .role-tab span { font-size: 12px; color: #57534e; }
+    .role-tab.active { border-color: #0f766e; background: #f0fdfa; }
+    .role-tab.active strong { color: #0f766e; }
+    .box {
+      background: #fafaf9;
+      border: 1px solid #e7e5e4;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .box-title { font-weight: 700; margin-bottom: 10px; font-size: 15px; color: #1c1917; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .row:last-child { margin-bottom: 0; }
+    input, select, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #d6d3d1;
+      font-size: 14px;
+    }
+    input[type="text"] { flex: 1; min-width: 160px; }
+    button {
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { background: #115e59; }
+    button.secondary { background: #57534e; }
+    button.secondary:hover { background: #44403c; }
+    button.small { padding: 6px 10px; font-size: 12px; background: #d97706; }
+    button.small:hover { background: #b45309; }
+    button.danger { padding: 6px 10px; font-size: 12px; background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    button.danger-outline {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+    }
+    button.danger-outline:hover { background: #fee2e2; }
+    button.link-btn {
+      background: transparent;
+      color: #0f766e;
+      padding: 2px 6px;
+      font-size: 12px;
+      text-decoration: underline;
+    }
+    .owner-badge {
+      display: inline-block;
+      background: #ccfbf1;
+      color: #115e59;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid #e7e5e4;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 12px; color: #57534e; }
+    .stat-value { font-size: 20px; font-weight: 700; margin-top: 2px; color: #134e4a; }
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #e7e5e4;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .progress-fill { height: 100%; width: 0%; background: #0d9488; transition: width 0.3s ease; }
+    .analysis-text {
+      font-size: 13px;
+      color: #292524;
+      background: #ffffff;
+      border-left: 4px solid #0f766e;
+      padding: 10px 12px;
+      border-radius: 6px;
+    }
+    .stage-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill { font-size: 12px; background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 999px; }
+
+    .group-card {
+      background: #fafaf9;
+      border: 1px solid #e7e5e4;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e7e5e4;
+    }
+    .group-title { font-weight: 700; font-size: 15px; color: #134e4a; }
+    .group-badge {
+      font-size: 12px;
+      font-weight: 600;
+      background: #ccfbf1;
+      color: #115e59;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid #e7e5e4;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .task-item:last-child { margin-bottom: 0; }
+    .task-title.done { text-decoration: line-through; color: #78716c; }
+    .meta { font-size: 12px; color: #57534e; margin-top: 3px; }
+    .actions { display: flex; gap: 8px; }
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    #statusMsg, #taskInlineMsg {
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f766e;
+      margin-top: 8px;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div>
+        <h1>Role-Based Task & Progress Analyzer</h1>
+        <div class="subtitle">Private workspaces, sub-topic grouping, and progress analytics</div>
+      </div>
+      <div class="workspace-pill" id="workspaceStatusPill">
+        <span id="activeWorkspaceLabel">Guest Workspace (New)</span>
+        <button type="button" class="link-btn" onclick="switchWorkspace()">Switch / New User</button>
+      </div>
+    </div>
+    <div id="statusMsg"></div>
+
+    <div class="role-tabs">
+      <div class="role-tab" data-role="employer" onclick="selectRole('employer')">
+        <strong>Employer</strong>
+        <span>Team tasks, hiring, sprints & reviews</span>
+      </div>
+      <div class="role-tab active" data-role="student" onclick="selectRole('student')">
+        <strong>Student</strong>
+        <span>Subjects, units, derivations & exams</span>
+      </div>
+      <div class="role-tab" data-role="custom" onclick="selectRole('custom')">
+        <strong>Entrepreneur</strong>
+        <span>Startup goals, orders, clients & growth</span>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title" id="boardSectionTitle">1. Select or Create Student Board</div>
+      <div class="row">
+        <select id="boardSelect" onchange="onBoardChange()"></select>
+        <button type="button" class="secondary" onclick="loadAllData()">Refresh</button>
+        <button type="button" class="danger-outline" onclick="deleteSelectedBoard()">Delete Board</button>
+      </div>
+      <div class="row">
+        <input type="text" id="creatorName" placeholder="Enter Your Name to Unlock/Create Workspace" />
+        <input type="text" id="newBoardName" placeholder="Main Subject / Topic (e.g. Quantum Physics)" />
+        <button type="button" onclick="createBoard()">+ Create Board</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">2. Add Sub-Topic & Task</div>
+      <div class="row">
+        <input type="text" id="subTopicInput" list="subTopicSuggestions" placeholder="Sub-Topic / Unit (e.g. Unit 2, Unit 3, Unit 4)" />
+        <datalist id="subTopicSuggestions"></datalist>
+        <input type="text" id="taskTitle" placeholder="Task (e.g. Numericals & Derivation)" />
+        <select id="taskColumn"></select>
+        <button type="button" id="addTaskBtn" onclick="addTask()">Add Task</button>
+      </div>
+      <div id="taskInlineMsg"></div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">3. Task Progress Analysis</div>
+      <div id="activeOwnerBadge" class="owner-badge" style="display:none;"></div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total Tasks</div><div class="stat-value" id="statTotal">0</div></div>
+        <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value" id="statDone">0</div></div>
+        <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value" id="statPending">0</div></div>
+        <div class="stat-card"><div class="stat-label">Completion %</div><div class="stat-value" id="statPercent">0%</div></div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+      <div class="analysis-text" id="analysisSummary">Loading progress analysis...</div>
+      <div class="stage-pills" id="stageBreakdown"></div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="box-title" style="margin:0;">4. Saved Tasks (Grouped by Sub-Topic)</div>
+      <select id="subTopicFilter" onchange="renderAll()">
+        <option value="ALL">All Sub-Topics</option>
+      </select>
+    </div>
+    <div id="tasksList"></div>
+  </div>
+
+  <script>
+    const BOARDS_URL = "/api/boards/";
+    const ITEMS_URL = "/api/items/";
+    const SEP = " — ";
+    const STORAGE_KEY = "task_analyzer_active_user";
+
+    const ROLE_CONFIG = {
+      employer: {
+        label: "Employer",
+        boardPlaceholder: "Main Project (e.g. Q1 Hiring / Backend)",
+        subTopicPlaceholder: "Module / Team (e.g. Frontend, API, QA)",
+        taskPlaceholder: "Task (e.g. Review PRs or Interview Candidates)",
+        columns: ["Backlog", "In Progress", "Review", "Completed"]
+      },
+      student: {
+        label: "Student",
+        boardPlaceholder: "Main Subject (e.g. Quantum Physics / Maths)",
+        subTopicPlaceholder: "Sub-Topic / Unit (e.g. Unit 2, Unit 3, Unit 4)",
+        taskPlaceholder: "Task (e.g. Numericals, Derivation, Theory)",
+        columns: ["To Do", "Studying / Coding", "Revision", "Done"]
+      },
+      custom: {
+        label: "Entrepreneur",
+        boardPlaceholder: "Main Venture (e.g. Startup Launch / Sales)",
+        subTopicPlaceholder: "Area (e.g. Marketing, Product, Finance)",
+        taskPlaceholder: "Task (e.g. Pitch Deck or Client Follow-up)",
+        columns: ["To Do", "In Progress", "Done"]
+      }
+    };
+
+    let currentRole = "student";
+    let activeWorkspaceUser = localStorage.getItem(STORAGE_KEY) || "";
+    let boards = [];
+    let items = [];
+
+    function parseBoardName(rawName) {
+      const str = String(rawName || "");
+      if (str.includes(SEP)) {
+        const idx = str.indexOf(SEP);
+        return {
+          owner: str.slice(0, idx).trim(),
+          topic: str.slice(idx + SEP.length).trim()
+        };
+      }
+      return { owner: "", topic: str };
+    }
+
+    function parseTaskParts(item) {
+      if (item && item.details && typeof item.details === "object" && item.details.sub_topic) {
+        return {
+          subTopic: String(item.details.sub_topic).trim(),
+          cleanTitle: String(item.title || "")
+        };
+      }
+      const raw = String(item && item.title ? item.title : "");
+      const match = raw.match(/^\[([^\]]+)\]\s*(.+)$/);
+      if (match) {
+        return { subTopic: match[1].trim(), cleanTitle: match[2].trim() };
+      }
+      return { subTopic: "General", cleanTitle: raw };
+    }
+
+    function setActiveWorkspace(name) {
+      activeWorkspaceUser = name.trim();
+      if (activeWorkspaceUser) {
+        localStorage.setItem(STORAGE_KEY, activeWorkspaceUser);
+        document.getElementById("creatorName").value = activeWorkspaceUser;
+        document.getElementById("activeWorkspaceLabel").textContent = "Workspace: " + activeWorkspaceUser;
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+        document.getElementById("creatorName").value = "";
+        document.getElementById("activeWorkspaceLabel").textContent = "New Workspace (Empty)";
+      }
+    }
+
+    function switchWorkspace() {
+      setActiveWorkspace("");
+      populateBoardDropdown();
+      updateSubTopicControls();
+      renderAll();
+      setStatus("Switched to a fresh empty workspace. Enter a name to load or create boards.");
+    }
+
+    function setStatus(msg, isError = false) {
+      const color = isError ? "#dc2626" : "#0f766e";
+      const topEl = document.getElementById("statusMsg");
+      const inlineEl = document.getElementById("taskInlineMsg");
+      topEl.style.color = color;
+      topEl.textContent = msg;
+      inlineEl.style.color = color;
+      inlineEl.textContent = msg;
+    }
+
+    function normalizeList(data) {
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.results)) return data.results;
+      return [];
+    }
+
+    function selectRole(role) {
+      currentRole = role;
+      const cfg = ROLE_CONFIG[currentRole];
+
+      document.querySelectorAll(".role-tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.role === currentRole);
+      });
+
+      document.getElementById("boardSectionTitle").textContent =
+        "1. Select or Create " + cfg.label + " Board";
+      document.getElementById("newBoardName").placeholder = cfg.boardPlaceholder;
+      document.getElementById("subTopicInput").placeholder = cfg.subTopicPlaceholder;
+      document.getElementById("taskTitle").placeholder = cfg.taskPlaceholder;
+
+      const colSelect = document.getElementById("taskColumn");
+      colSelect.innerHTML = "";
+      cfg.columns.forEach((col) => {
+        const opt = document.createElement("option");
+        opt.value = col;
+        opt.textContent = col;
+        colSelect.appendChild(opt);
+      });
+
+      populateBoardDropdown();
+      updateSubTopicControls();
+      renderAll();
+    }
+
+    function onBoardChange() {
+      updateSubTopicControls();
+      renderAll();
+    }
+
+    function populateBoardDropdown() {
+      const select = document.getElementById("boardSelect");
+      const prevVal = select.value;
+
+      // Only show boards belonging to the current browser's activeWorkspaceUser
+      let myBoards = [];
+      if (activeWorkspaceUser) {
+        myBoards = boards.filter(
+          (b) =>
+            b.role_type === currentRole &&
+            parseBoardName(b.name).owner.toLowerCase() === activeWorkspaceUser.toLowerCase()
+        );
+      }
+
+      select.innerHTML = "";
+      if (myBoards.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = activeWorkspaceUser
+          ? "-- No " + ROLE_CONFIG[currentRole].label + " boards for " + activeWorkspaceUser + " yet --"
+          : "-- Enter your name below to start your workspace --";
+        select.appendChild(opt);
+        return;
+      }
+
+      myBoards.forEach((b) => {
+        const parsed = parseBoardName(b.name);
+        const opt = document.createElement("option");
+        opt.value = b.id;
+        opt.textContent = parsed.topic;
+        select.appendChild(opt);
+      });
+
+      if (prevVal && myBoards.some((b) => String(b.id) === String(prevVal))) {
+        select.value = prevVal;
+      }
+    }
+
+    function updateSubTopicControls() {
+      const boardId = document.getElementById("boardSelect").value;
+      const boardItems = boardId ? items.filter((i) => String(i.board) === String(boardId)) : [];
+      const subTopics = Array.from(new Set(boardItems.map((i) => parseTaskParts(i).subTopic)));
+
+      const filterEl = document.getElementById("subTopicFilter");
+      const prevFilter = filterEl.value;
+      filterEl.innerHTML = '<option value="ALL">All Sub-Topics (' + subTopics.length + ')</option>';
+      subTopics.forEach((st) => {
+        const opt = document.createElement("option");
+        opt.value = st;
+        opt.textContent = st;
+        filterEl.appendChild(opt);
+      });
+      if (prevFilter && (prevFilter === "ALL" || subTopics.includes(prevFilter))) {
+        filterEl.value = prevFilter;
+      }
+
+      const dataList = document.getElementById("subTopicSuggestions");
+      dataList.innerHTML = "";
+      subTopics.forEach((st) => {
+        if (st !== "General") {
+          const opt = document.createElement("option");
+          opt.value = st;
+          dataList.appendChild(opt);
+        }
+      });
+    }
+
+    async function loadAllData() {
+      try {
+        const [bRes, iRes] = await Promise.all([fetch(BOARDS_URL), fetch(ITEMS_URL)]);
+        if (!bRes.ok || !iRes.ok) throw new Error("Failed to load data from API.");
+        boards = normalizeList(await bRes.json());
+        items = normalizeList(await iRes.json());
+        populateBoardDropdown();
+        updateSubTopicControls();
+        renderAll();
+        setStatus("Workspace synced.");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function createBoard() {
+      const creatorInput = document.getElementById("creatorName");
+      const topicInput = document.getElementById("newBoardName");
+      const creator = creatorInput.value.trim();
+      const topic = topicInput.value.trim();
+
+      if (!creator) {
+        setStatus("Please enter Your Name first.", true);
+        return;
+      }
+
+      setActiveWorkspace(creator);
+
+      // If topic is empty, just unlock existing boards for this user
+      if (!topic) {
+        populateBoardDropdown();
+        updateSubTopicControls();
+        renderAll();
+        setStatus('Loaded workspace for "' + creator + '".');
+        return;
+      }
+
+      const fullBoardName = creator + SEP + topic;
+      try {
+        const res = await fetch(BOARDS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: fullBoardName, role_type: currentRole })
+        });
+        if (!res.ok) {
+          const errDetail = await res.text();
+          throw new Error("Unable to create board: " + errDetail);
+        }
+        const created = await res.json();
+        topicInput.value = "";
+        await loadAllData();
+        if (created.id) {
+          document.getElementById("boardSelect").value = created.id;
+        }
+        updateSubTopicControls();
+        renderAll();
+        setStatus('Board "' + topic + '" created for ' + creator + ".");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function deleteSelectedBoard() {
+      const boardId = document.getElementById("boardSelect").value;
+      if (!boardId) {
+        setStatus("No board selected to delete.", true);
+        return;
+      }
+      try {
+        const res = await fetch(BOARDS_URL + boardId + "/", { method: "DELETE" });
+        if (!res.ok) throw new Error("Unable to delete board.");
+        await loadAllData();
+        setStatus("Board deleted.");
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function addTask() {
+      const boardId = document.getElementById("boardSelect").value;
+      const subTopicInput = document.getElementById("subTopicInput");
+      const titleInput = document.getElementById("taskTitle");
+      const colSelect = document.getElementById("taskColumn");
+
+      const subTopic = subTopicInput.value.trim() || "General";
+      const title = titleInput.value.trim();
+
+      if (!boardId) {
+        setStatus("Please enter your name and create a board first.", true);
+        return;
+      }
+      if (!title) {
+        setStatus("Please enter a task title.", true);
+        return;
+      }
+
+      setStatus("Saving task...");
+      try {
+        let res = await fetch(ITEMS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            board: Number(boardId),
+            title: title,
+            column: colSelect.value,
+            details: { sub_topic: subTopic },
+            completed: false
+          })
+        });
+
+        if (!res.ok) {
+          const taggedTitle = subTopic !== "General" ? "[" + subTopic + "] " + title : title;
+          res = await fetch(ITEMS_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              board: Number(boardId),
+              title: taggedTitle,
+              column: colSelect.value,
+              completed: false
+            })
+          });
+        }
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error("Server error (" + res.status + "): " + errText);
+        }
+
+        titleInput.value = "";
+        await loadAllData();
+        setStatus('Saved "' + title + '" under "' + subTopic + '".');
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function toggleTask(id, currentCompleted) {
+      try {
+        const res = await fetch(ITEMS_URL + id + "/", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ completed: !currentCompleted })
+        });
+        if (!res.ok) throw new Error("Unable to update task status.");
+        await loadAllData();
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function deleteTask(id) {
+      try {
+        const res = await fetch(ITEMS_URL + id + "/", { method: "DELETE" });
+        if (!res.ok) throw new Error("Unable to delete task.");
+        await loadAllData();
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    function renderAll() {
+      const boardId = document.getElementById("boardSelect").value;
+      const selectedSubTopic = document.getElementById("subTopicFilter").value;
+      const activeBoard = boards.find((b) => String(b.id) === String(boardId));
+      const badgeEl = document.getElementById("activeOwnerBadge");
+
+      let ownerLabel = activeWorkspaceUser || "Guest";
+      let topicLabel = "";
+      if (activeBoard) {
+        const parsed = parseBoardName(activeBoard.name);
+        ownerLabel = parsed.owner;
+        topicLabel = parsed.topic;
+        badgeEl.style.display = "inline-block";
+        badgeEl.textContent = "Workspace: " + ownerLabel + " | Subject: " + topicLabel;
+      } else {
+        badgeEl.style.display = "none";
+      }
+
+      const boardItems = boardId ? items.filter((i) => String(i.board) === String(boardId)) : [];
+      const filtered =
+        selectedSubTopic && selectedSubTopic !== "ALL"
+          ? boardItems.filter((i) => parseTaskParts(i).subTopic === selectedSubTopic)
+          : boardItems;
+
+      const total = filtered.length;
+      const done = filtered.filter((t) => Boolean(t.completed)).length;
+      const pending = total - done;
+      const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statDone").textContent = done;
+      document.getElementById("statPending").textContent = pending;
+      document.getElementById("statPercent").textContent = percent + "%";
+      document.getElementById("progressBar").style.width = percent + "%";
+
+      const scopeName =
+        selectedSubTopic && selectedSubTopic !== "ALL"
+          ? topicLabel + " (" + selectedSubTopic + ")"
+          : topicLabel;
+
+      const summaryEl = document.getElementById("analysisSummary");
+      if (!boardId) {
+        summaryEl.textContent = "Enter your name and create a subject/board above to start your private workspace.";
+      } else if (total === 0) {
+        summaryEl.textContent = ownerLabel + ' has no tasks in "' + scopeName + '" yet. Add a sub-topic and task above.';
+      } else if (percent === 100) {
+        summaryEl.textContent = ownerLabel + ' completed all ' + total + ' tasks (100%) in "' + scopeName + '".';
+      } else {
+        const nextTask = filtered.find((t) => !t.completed);
+        const nextParts = nextTask ? parseTaskParts(nextTask) : null;
+        summaryEl.textContent =
+          ownerLabel + " completed " + done + " of " + total + " tasks (" + percent + '%) in "' +
+          scopeName + '", with ' + pending + " remaining. Next: " +
+          (nextParts ? "[" + nextParts.subTopic + "] " + nextParts.cleanTitle : "") + ".";
+      }
+
+      const countsByCol = {};
+      filtered.forEach((t) => {
+        const col = t.column || "To Do";
+        countsByCol[col] = (countsByCol[col] || 0) + 1;
+      });
+      const pillsEl = document.getElementById("stageBreakdown");
+      pillsEl.innerHTML = "";
+      Object.entries(countsByCol).forEach(([col, count]) => {
+        const span = document.createElement("span");
+        span.className = "pill";
+        span.textContent = col + ": " + count;
+        pillsEl.appendChild(span);
+      });
+
+      const listEl = document.getElementById("tasksList");
+      listEl.innerHTML = "";
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="meta">No tasks found.</div>';
+        return;
+      }
+
+      const grouped = {};
+      filtered.forEach((item) => {
+        const parts = parseTaskParts(item);
+        if (!grouped[parts.subTopic]) grouped[parts.subTopic] = [];
+        grouped[parts.subTopic].push({ raw: item, cleanTitle: parts.cleanTitle });
+      });
+
+      Object.keys(grouped).sort().forEach((subTopic) => {
+        const groupTasks = grouped[subTopic];
+        const gDone = groupTasks.filter((g) => Boolean(g.raw.completed)).length;
+        const gPercent = Math.round((gDone / groupTasks.length) * 100);
+
+        const groupCard = document.createElement("div");
+        groupCard.className = "group-card";
+
+        const header = document.createElement("div");
+        header.className = "group-header";
+
+        const gTitle = document.createElement("div");
+        gTitle.className = "group-title";
+        gTitle.textContent = subTopic;
+
+        const gBadge = document.createElement("div");
+        gBadge.className = "group-badge";
+        gBadge.textContent = gDone + "/" + groupTasks.length + " Done (" + gPercent + "%)";
+
+        header.appendChild(gTitle);
+        header.appendChild(gBadge);
+        groupCard.appendChild(header);
+
+        groupTasks.forEach((entry) => {
+          const item = entry.raw;
+          const div = document.createElement("div");
+          div.className = "task-item";
+
+          const infoDiv = document.createElement("div");
+          const titleDiv = document.createElement("div");
+          titleDiv.className = "task-title" + (item.completed ? " done" : "");
+          titleDiv.textContent = entry.cleanTitle;
+
+          const metaDiv = document.createElement("div");
+          metaDiv.className = "meta";
+          metaDiv.textContent =
+            "Stage: " + (item.column || "To Do") +
+            " | Status: " + (item.completed ? "Completed" : "Pending");
+
+          infoDiv.appendChild(titleDiv);
+          infoDiv.appendChild(metaDiv);
+
+          const actionsDiv = document.createElement("div");
+          actionsDiv.className = "actions";
+
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "small";
+          toggleBtn.textContent = item.completed ? "Undo" : "Mark Done";
+          toggleBtn.onclick = () => toggleTask(item.id, Boolean(item.completed));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "danger";
+          delBtn.textContent = "Delete";
+          delBtn.onclick = () => deleteTask(item.id);
+
+          actionsDiv.appendChild(toggleBtn);
+          actionsDiv.appendChild(delBtn);
+
+          div.appendChild(infoDiv);
+          div.appendChild(actionsDiv);
+          groupCard.appendChild(div);
+        });
+
+        listEl.appendChild(groupCard);
+      });
+    }
+
+    setActiveWorkspace(activeWorkspaceUser);
+    selectRole("student");
+    loadAllData();
+  </script>
+</body>
+</html>
