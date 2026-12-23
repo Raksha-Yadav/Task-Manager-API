@@ -1,1 +1,1 @@
-tasks/templates/* linguist-vendored
+*.html linguist-vendored
